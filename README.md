@@ -4,7 +4,7 @@ A real-time delivery platform: React dashboards for **customers**, **kitchens**,
 
 No Docker, local PostgreSQL, or local Redis is required. The backend connects to managed Neon PostgreSQL over JDBC (schema managed by Flyway) and to Upstash Redis over TLS. Docker files are kept in the repository only as an optional alternative.
 
-**Documentation:** [Architecture & diagrams](docs/architecture.md) · [API reference](docs/API.md) · [Neon + Upstash deployment runbook](docs/deployment.md) · [Screenshots](docs/screenshots)
+**Documentation:** [Architecture & diagrams](docs/architecture.md) · [API reference](docs/API.md) · [Neon + Upstash deployment runbook](docs/deployment.md) · [Demo & interview notes](docs/presentation.md) · [Screenshots](docs/screenshots)
 
 ## Prerequisites
 
