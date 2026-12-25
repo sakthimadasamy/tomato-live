@@ -192,17 +192,13 @@ Scripts accept `BASE_URL` (default `http://localhost:8080`, except `verify-live-
 
 ## Deploy (Render + Neon + Upstash)
 
-`render.yaml` is a Render Blueprint for a single **Java 21 Native Environment** web service serving the React UI, API, SSE and Swagger on one origin:
+`render.yaml` is a Render Blueprint with `runtime: docker` and `healthCheckPath: /api/health`. Render builds `Dockerfile` **remotely** (no local Docker install needed): a multi-stage build compiles the React frontend with Node 22, packages Spring Boot on Java 21 + Maven, and runs only the executable jar on a Java 21 JRE image bound to Render's `PORT`. `.dockerignore` keeps `.env`, keys, and local build output out of the image.
 
-- Build Command: `mvn -B -q package -DskipTests`
-- Start Command: `java -jar target/tomato-live-0.1.0.jar`
-- Health Check Path: `/api/health`
+Connect `sakthimadasamy/tomato-live` in Render (**New → Blueprint**), then fill the dashboard-managed secret environment variables (`DATABASE_URL`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PASSWORD`, `JWT_SECRET`, `WEBHOOK_SECRET`, `CORS_ALLOWED_ORIGINS`). See [docs/deployment.md](docs/deployment.md) for exact dashboard steps, Neon JDBC conversion, Upstash TCP/TLS requirements and production CORS settings. No separate frontend deploy is needed because the Docker build embeds the React bundle in the Spring Boot jar.
 
-Connect `sakthimadasamy/tomato-live` in Render (**New → Blueprint**), then fill the secret environment variables in the Render dashboard (`DATABASE_URL`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PASSWORD`, `JWT_SECRET`, `WEBHOOK_SECRET`, `CORS_ALLOWED_ORIGINS`). See [docs/deployment.md](docs/deployment.md) for the exact dashboard steps, Neon JDBC conversion, Upstash TCP/TLS requirements and production CORS settings. No separate frontend deploy is needed because the built React bundle is served from `src/main/resources/static`.
+## Optional: local Docker
 
-## Optional: Docker
-
-`Dockerfile` and `docker-compose.yml` are still included for environments where Docker Desktop works. They are not needed for the Neon/Upstash setup above.
+`docker-compose.yml` is included for local Docker setups; it is not needed for the Render deployment above.
 
 ## Project layout
 

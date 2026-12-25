@@ -1,6 +1,6 @@
 # Deployment configuration — Neon PostgreSQL + Upstash Redis
 
-This runbook documents the Docker-free configuration for running Tomato Live against managed **Neon PostgreSQL** and **Upstash Redis**. All values come from environment variables or an optional git-ignored `.env` file next to `pom.xml`; no credentials are committed.
+This runbook documents running Tomato Live against managed **Neon PostgreSQL** and **Upstash Redis** with no local Docker, PostgreSQL, or Redis installation. Render builds the production Docker image remotely from `Dockerfile`; all values come from dashboard-managed environment variables (or an optional git-ignored `.env` for local runs). No credentials are committed.
 
 > Note: the configuration below is prepared for cloud use. Cloud connectivity has **not** been exercised from this workspace; all passing verification runs used local PostgreSQL 16 and local Redis 8 with the same code and configuration surface.
 
@@ -58,20 +58,19 @@ To keep Upstash command usage low, `DISPATCH_STREAM_POLL_MS` defaults to `5000` 
 
 Precedence: real OS environment variables override `.env`. Verify no secrets are committed (`.env` is git-ignored; `.env.example` contains placeholders only).
 
-## 4. Render dashboard deployment (Java 21 + Maven, no Docker)
+## 4. Render dashboard deployment (Docker runtime, remote build)
 
-`render.yaml` in the repository root is a Blueprint with secret values omitted (`sync: false`). Deploy from it or configure a Web Service manually:
+Render does **not** offer Java as a native runtime, so `render.yaml` declares `runtime: docker`, `dockerfilePath: ./Dockerfile` and `dockerContext: .`. Render builds the image in the cloud — **no local Docker installation is needed**. The multi-stage `Dockerfile` builds the React/Vite bundle (`node:22-alpine`), packages Spring Boot on **Java 21** (`maven:3.9-eclipse-temurin-21`), and copies only the executable jar into a `eclipse-temurin:21-jre` runtime image. `.dockerignore` excludes `.env`, `.env.*`, key files, `target/`, `node_modules/`, and local build outputs so no credentials or local artifacts enter the image.
+
+Deploy from the Blueprint or configure a Web Service manually:
 
 1. **Connect GitHub**: Render Dashboard → **New** → **Blueprint** → select `sakthimadasamy/tomato-live` (branch `main`), **or** **New** → **Web Service** → connect the same repository.
-2. **Runtime**: **Native Environment**, Language **Java**, Java version **21** (`JAVA_VERSION=21`).
-   - **Build Command:** `mvn -B -q package -DskipTests`
-   - **Start Command:** `java -jar target/tomato-live-0.1.0.jar`
+2. **Runtime**: **Docker** (uses `./Dockerfile` and repo root as Docker build context). Render ignores build/start commands and runs the image `ENTRYPOINT ["java","-jar","/app/tomato-live.jar"]`.
    - **Health Check Path:** `/api/health`
    - **Plan:** Free (free instances spin down after inactivity; first request after wake can take ~30 s).
-   - Render injects `PORT`; `application.yml` maps `server.port: ${PORT:${SERVER_PORT:8080}}`.
-3. **Set environment variables** in Render → Environment (never commit them):
+   - Render injects `PORT`; `application.yml` maps `server.port: ${PORT:${SERVER_PORT:8080}}`, and the image defaults `PORT=8080`.
+3. **Set environment variables** in Render → Environment (dashboard-managed only; `sync: false` in the Blueprint, never committed):
    ```properties
-   JAVA_VERSION=21
    DATABASE_URL=jdbc:postgresql://<neon-pooler-host>/<db>?sslmode=require
    DB_USERNAME=<neon-user>
    DB_PASSWORD=<neon-password>
@@ -88,11 +87,10 @@ Precedence: real OS environment variables override `.env`. Verify no secrets are
    RATE_LIMIT_TRUST_PROXY=true
    ```
    Generate a JWT secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Use `WEBHOOK_SECRET=whsec_aiopen_r2_test` for the evaluator's signed webhook; change it for a private production deployment. `RATE_LIMIT_TRUST_PROXY=true` is safe here because Render overwrites `X-Forwarded-For` with the real client IP.
-4. **Frontend**: the built React bundle is already in `src/main/resources/static`, so the single Render service serves the UI, API, SSE and Swagger UI at the same origin (`https://<your-service>.onrender.com/`). No separate frontend host is needed. If you change frontend source, rebuild and copy `frontend/dist/*` into `src/main/resources/static/` before pushing.
+4. **Frontend**: the Docker build compiles `frontend/` with `npm ci && npm run build` and embeds `dist/` into the Spring Boot jar, so a single Render service serves the UI, API, SSE and Swagger UI at one origin (`https://<your-service>.onrender.com/`). No separate frontend host is needed.
 5. **Deploy**, then check **`https://<your-service>.onrender.com/api/health`** → `{"db":"UP","redis":"UP","status":"UP"}`, **`/docs`** and **`/v3/api-docs`**. Flyway runs migrations automatically on first boot.
-6. If **Native Environment Java** is not offered for your Render account/region, select **Docker Environment** with the existing `Dockerfile` (Java 21 + Maven multi-stage build) and the exact same environment variables.
 
-## 5. Build and run (no Docker)
+## 5. Build and run locally (no Docker)
 
 Requirements: **Java 21+**, **Maven 3.9+**, **Node.js 20+** (only to rebuild the UI).
 
@@ -110,7 +108,7 @@ java -jar target/tomato-live-0.1.0.jar
 
 The app listens on `PORT` (default `8080`) and serves the React UI, API, and Swagger UI (`/docs`, JSON at `/v3/api-docs`) on one origin. For local two-process development, run `mvn spring-boot:run` and `cd frontend && npm run dev` (Vite on 5173 proxies `/api`, `/docs`, `/swagger-ui`, `/v3/api-docs` to 8080).
 
-Platforms with a Java 21 buildpack (Fly.io, Render, Railway, Heroku-style) can run the same `mvn package` + `java -jar` commands with the environment variables above. `Dockerfile` / `docker-compose.yml` remain as an optional alternative where Docker is available.
+Platforms with a Java 21 buildpack (Fly.io, Railway, Heroku-style) can run the same `mvn package` + `java -jar` commands with the environment variables above. On Render, use the Docker runtime described in §4; `docker-compose.yml` remains an optional local alternative where Docker is available.
 
 ## 6. Post-start checks
 

@@ -1,18 +1,15 @@
-# Render Blueprint for Tomato Live (Java 21 + Maven, no Docker required).
-# All secrets use sync: false — set them in the Render dashboard (or render env var groups).
-# Deploy via Dashboard > New > Blueprint and select the GitHub repository,
-# or via Dashboard > New > Web Service > Native Environment using the commands below.
+# Render Blueprint for Tomato Live.
+# Docker runtime builds the multi-stage Dockerfile remotely (React UI + Spring Boot on Java 21).
+# All credentials use sync: false — set them in the Render dashboard, never in this file.
 services:
   - type: web
     name: tomato-live
-    runtime: java
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     plan: free
-    buildCommand: mvn -B -q package -DskipTests
-    startCommand: java -jar target/tomato-live-0.1.0.jar
     healthCheckPath: /api/health
     envVars:
-      - key: JAVA_VERSION
-        value: "21"
       - key: DATABASE_URL
         sync: false
       - key: DB_USERNAME
@@ -39,5 +36,7 @@ services:
         value: "true"
       - key: CORS_ALLOWED_ORIGINS
         sync: false
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
       - key: RATE_LIMIT_TRUST_PROXY
         value: "true"
