@@ -1,3 +1,7 @@
+server:
+  # Render and similar PaaS platforms inject PORT; Spring Boot's native env var is SERVER_PORT.
+  port: ${PORT:${SERVER_PORT:8080}}
+
 spring:
   # Local development convenience: values from an optional project-root .env file are loaded
   # as properties. Real environment variables always take precedence over this file.

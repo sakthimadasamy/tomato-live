@@ -48,7 +48,7 @@ To keep Upstash command usage low, `DISPATCH_STREAM_POLL_MS` defaults to `5000` 
 | `REDIS_SSL` | recommended | `true` for Upstash | TLS for Lettuce |
 | `JWT_SECRET` | yes | random string, 32+ chars | HS256 signing key |
 | `WEBHOOK_SECRET` | yes | `whsec_aiopen_r2_test` for evaluator; override in production | HMAC payment webhook secret |
-| `DEMO_SEED_ENABLED` | production: `false` | `true` by default (demo UI + `/api/orders/{id}/pay`) | Set `false` in cloud deployments so only the signed webhook can settle payments |
+| `DEMO_SEED_ENABLED` | demo: `true`, strict prod: `false` | `true` by default (demo UI accounts + `/api/orders/{id}/pay`) | Demo accounts let the UI work immediately; set `false` so only the signed webhook can settle payments |
 | `EVAL_ACTORS_ENABLED` | evaluator: `true` | `false` | Enables `POST /api/eval/actors` |
 | `CORS_ALLOWED_ORIGINS` | if UI on separate origin | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated browser origins |
 | `RATE_LIMIT_ENABLED` | no | `true` | Best-effort Redis limiter on login/register/webhook/support/eval |
@@ -58,7 +58,41 @@ To keep Upstash command usage low, `DISPATCH_STREAM_POLL_MS` defaults to `5000` 
 
 Precedence: real OS environment variables override `.env`. Verify no secrets are committed (`.env` is git-ignored; `.env.example` contains placeholders only).
 
-## 4. Build and run (no Docker)
+## 4. Render dashboard deployment (Java 21 + Maven, no Docker)
+
+`render.yaml` in the repository root is a Blueprint with secret values omitted (`sync: false`). Deploy from it or configure a Web Service manually:
+
+1. **Connect GitHub**: Render Dashboard → **New** → **Blueprint** → select `sakthimadasamy/tomato-live` (branch `main`), **or** **New** → **Web Service** → connect the same repository.
+2. **Runtime**: **Native Environment**, Language **Java**, Java version **21** (`JAVA_VERSION=21`).
+   - **Build Command:** `mvn -B -q package -DskipTests`
+   - **Start Command:** `java -jar target/tomato-live-0.1.0.jar`
+   - **Health Check Path:** `/api/health`
+   - **Plan:** Free (free instances spin down after inactivity; first request after wake can take ~30 s).
+   - Render injects `PORT`; `application.yml` maps `server.port: ${PORT:${SERVER_PORT:8080}}`.
+3. **Set environment variables** in Render → Environment (never commit them):
+   ```properties
+   JAVA_VERSION=21
+   DATABASE_URL=jdbc:postgresql://<neon-pooler-host>/<db>?sslmode=require
+   DB_USERNAME=<neon-user>
+   DB_PASSWORD=<neon-password>
+   REDIS_HOST=<upstash-host>.upstash.io
+   REDIS_PORT=6379
+   REDIS_SSL=true
+   REDIS_PASSWORD=<upstash-token>
+   JWT_SECRET=<random-32+-char-string>
+   WEBHOOK_SECRET=whsec_aiopen_r2_test
+   EVAL_ACTORS_ENABLED=true
+   DEMO_SEED_ENABLED=true
+   CORS_ALLOWED_ORIGINS=https://<your-service>.onrender.com
+   RATE_LIMIT_ENABLED=true
+   RATE_LIMIT_TRUST_PROXY=true
+   ```
+   Generate a JWT secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Use `WEBHOOK_SECRET=whsec_aiopen_r2_test` for the evaluator's signed webhook; change it for a private production deployment. `RATE_LIMIT_TRUST_PROXY=true` is safe here because Render overwrites `X-Forwarded-For` with the real client IP.
+4. **Frontend**: the built React bundle is already in `src/main/resources/static`, so the single Render service serves the UI, API, SSE and Swagger UI at the same origin (`https://<your-service>.onrender.com/`). No separate frontend host is needed. If you change frontend source, rebuild and copy `frontend/dist/*` into `src/main/resources/static/` before pushing.
+5. **Deploy**, then check **`https://<your-service>.onrender.com/api/health`** → `{"db":"UP","redis":"UP","status":"UP"}`, **`/docs`** and **`/v3/api-docs`**. Flyway runs migrations automatically on first boot.
+6. If **Native Environment Java** is not offered for your Render account/region, select **Docker Environment** with the existing `Dockerfile` (Java 21 + Maven multi-stage build) and the exact same environment variables.
+
+## 5. Build and run (no Docker)
 
 Requirements: **Java 21+**, **Maven 3.9+**, **Node.js 20+** (only to rebuild the UI).
 
@@ -78,7 +112,7 @@ The app listens on `PORT` (default `8080`) and serves the React UI, API, and Swa
 
 Platforms with a Java 21 buildpack (Fly.io, Render, Railway, Heroku-style) can run the same `mvn package` + `java -jar` commands with the environment variables above. `Dockerfile` / `docker-compose.yml` remain as an optional alternative where Docker is available.
 
-## 5. Post-start checks
+## 6. Post-start checks
 
 ```bash
 curl https://<host>/api/health        # {"db":"UP","redis":"UP","status":"UP"}

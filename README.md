@@ -53,7 +53,7 @@ cp .env.example .env
 - `WEBHOOK_SECRET` defaults to the evaluation secret `whsec_aiopen_r2_test`; override it for any real deployment.
 - `CORS_ALLOWED_ORIGINS` defaults to the Vite dev origins (`http://localhost:5173,http://127.0.0.1:5173`). For a separately hosted frontend add your production origin(s), comma-separated.
 - Optional rate limiting on login/register/webhook/support/eval endpoints: `RATE_LIMIT_ENABLED` (default `true`), `RATE_LIMIT_WINDOW_SECONDS` (`60`), `RATE_LIMIT_MAX_REQUESTS` (`120`), `RATE_LIMIT_TRUST_PROXY` (`false`; enable only behind a proxy that overwrites `X-Forwarded-For`).
-- Set `DEMO_SEED_ENABLED=false` for production clouds so demo accounts and the local `/api/orders/{id}/pay` shortcut are not exposed.
+- `DEMO_SEED_ENABLED=true` seeds demo UI accounts; set it to `false` for a strict production deployment so only the signed webhook can settle payments.
 - No credentials are hardcoded in the repository.
 
 ## 3. Run locally (no Docker)
@@ -189,6 +189,16 @@ node scripts/verify-security.mjs     # auth/role/ownership boundaries, HMAC, COR
 ```
 
 Scripts accept `BASE_URL` (default `http://localhost:8080`, except `verify-live-ui.mjs` which defaults to `http://localhost:5173`). `verify-live-ui.mjs` writes screenshots to `docs/screenshots` (`OUT_DIR` overrides it) and drives Microsoft Edge via CDP (`EDGE_PATH`, `CDP_PORT`, `HEADLESS=0` to watch). Set `RATE_LIMIT_MAX_REQUESTS` when running `verify-security.mjs` if you changed that backend setting.
+
+## Deploy (Render + Neon + Upstash)
+
+`render.yaml` is a Render Blueprint for a single **Java 21 Native Environment** web service serving the React UI, API, SSE and Swagger on one origin:
+
+- Build Command: `mvn -B -q package -DskipTests`
+- Start Command: `java -jar target/tomato-live-0.1.0.jar`
+- Health Check Path: `/api/health`
+
+Connect `sakthimadasamy/tomato-live` in Render (**New → Blueprint**), then fill the secret environment variables in the Render dashboard (`DATABASE_URL`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PASSWORD`, `JWT_SECRET`, `WEBHOOK_SECRET`, `CORS_ALLOWED_ORIGINS`). See [docs/deployment.md](docs/deployment.md) for the exact dashboard steps, Neon JDBC conversion, Upstash TCP/TLS requirements and production CORS settings. No separate frontend deploy is needed because the built React bundle is served from `src/main/resources/static`.
 
 ## Optional: Docker
 
