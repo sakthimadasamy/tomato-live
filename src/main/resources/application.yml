@@ -1,0 +1,74 @@
+spring:
+  # Local development convenience: values from an optional project-root .env file are loaded
+  # as properties. Real environment variables always take precedence over this file.
+  config:
+    import: optional:file:./.env[.properties]
+  application:
+    name: tomato-live
+  datasource:
+    # Neon PostgreSQL (JDBC URL, e.g. jdbc:postgresql://host/db?sslmode=require).
+    url: ${DATABASE_URL}
+    username: ${DB_USERNAME:${DATABASE_USERNAME:tomato}}
+    password: ${DB_PASSWORD:${DATABASE_PASSWORD:}}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: tomato-hikari
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:30000}
+      idle-timeout: ${DB_IDLE_TIMEOUT_MS:300000}
+      max-lifetime: ${DB_MAX_LIFETIME_MS:1200000}
+      keepalive-time: ${DB_KEEPALIVE_MS:300000}
+  data:
+    redis:
+      # Upstash Redis (TLS): REDIS_SSL=true, REDIS_PASSWORD=<token>, port 6379.
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      username: ${REDIS_USERNAME:}
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: ${REDIS_SSL:false}
+      timeout: ${REDIS_TIMEOUT:5s}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:5s}
+      lettuce:
+        shutdown-timeout: 200ms
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jackson.property-naming-strategy: SNAKE_CASE
+  mvc.async.request-timeout: 0
+  task:
+    scheduling:
+      pool:
+        size: 2
+
+springdoc.swagger-ui.path: /docs
+
+app:
+  jwt-secret: ${JWT_SECRET}
+  # Evaluation webhook secret. Override with WEBHOOK_SECRET in every real deployment.
+  webhook-secret: ${WEBHOOK_SECRET:whsec_aiopen_r2_test}
+  eval-enabled: ${EVAL_ACTORS_ENABLED:false}
+  demo-seed: ${DEMO_SEED_ENABLED:true}
+  demo-center-lat: ${DEMO_CENTER_LAT:12.9716}
+  demo-center-lng: ${DEMO_CENTER_LNG:77.5946}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    # Enable only behind a trusted reverse proxy that overwrites X-Forwarded-For.
+    trust-proxy: ${RATE_LIMIT_TRUST_PROXY:false}
+    window-seconds: ${RATE_LIMIT_WINDOW_SECONDS:60}
+    max-requests: ${RATE_LIMIT_MAX_REQUESTS:120}
+  dispatch:
+    # Local XADD wakes the consumer immediately. This is the slower fallback poll for events
+    # produced by other instances, which keeps idle Upstash command usage low.
+    stream-poll-ms: ${DISPATCH_STREAM_POLL_MS:5000}
+    # Ticker checking whether the consumer was woken (no network call unless woken or poll due).
+    tick-ms: ${DISPATCH_TICK_MS:200}
+    # Crash-recovery sweep: expires stale offers and retries unassigned READY orders.
+    sweep-ms: ${DISPATCH_SWEEP_MS:1000}
+  ai:
+    api-key: ${AI_API_KEY:}
+    base-url: ${AI_BASE_URL:https://api.openai.com/v1}
+    model: ${AI_MODEL:gpt-4o-mini}
