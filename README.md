@@ -190,6 +190,12 @@ BASE_URL=http://localhost:5173 node scripts/verify-live-ui.mjs
 # Full order chain using the signed payment webhook (EVAL_ACTORS_ENABLED=true, WEBHOOK_SECRET)
 BASE_URL=http://localhost:8080 WEBHOOK_SECRET=whsec_aiopen_r2_test node scripts/verify-signed-webhook-flow.mjs
 
+# Production-safe isolated webhook check: creates only a disposable customer/restaurant
+# actor pair + one disposable order, verifies signature/timestamp/idempotency/DB consistency,
+# and stops before kitchen/rider steps. Never touches existing orders or deletes data.
+BASE_URL=https://tomato-live-ebwe.onrender.com WEBHOOK_SECRET=<deployed WEBHOOK_SECRET> \
+  ISOLATED_WEBHOOK_ONLY=1 node scripts/verify-signed-webhook-flow.mjs
+
 node scripts/verify-concurrency.mjs  # no double assignment, capacity limits, wrong-rider accept blocked
 node scripts/verify-security.mjs     # auth/role/ownership boundaries, HMAC, CORS, rate limit
 ```

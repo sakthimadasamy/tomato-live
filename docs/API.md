@@ -76,6 +76,8 @@ Header: `X-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t." + raw body>` 
 
 Returns `{ "status": "processed" }`, `{ "status": "duplicate" }` for a repeated `id`, or `{ "status": "ignored" }` for other types. Amount must equal `orders.total` (`422` otherwise); failures roll back event deduplication so a corrected retry can succeed.
 
+To verify a deployed webhook safely, run `scripts/verify-signed-webhook-flow.mjs` with `BASE_URL` and `ISOLATED_WEBHOOK_ONLY=1`. It signs with the exact `HMAC-SHA256(secret, "t." + rawBody)` algorithm over the preserved raw bytes, creates only a disposable eval actor pair and a disposable order, checks missing/invalid signatures, tampered body, expired/future timestamps, event replay idempotency, and `payment_status` consistency across role views, then exits before any kitchen/rider workflow.
+
 Local demo shortcut (disabled when `DEMO_SEED_ENABLED=false`): `POST /api/orders/{id}/pay` (customer or admin) simulates the webhook for the browser checkout.
 
 ### `POST /api/support/ask` (alias `/chat`) — AI/live support assistant
