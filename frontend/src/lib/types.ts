@@ -79,6 +79,9 @@ export interface Order {
   updated_at?: string;
   eta_minutes?: number;
   remaining_km?: number;
+  delayed?: boolean;
+  delay_reason?: string;
+  delay_reason_label?: string;
   delivery_address?: string | null;
   delivery_lat?: number;
   delivery_lng?: number;
@@ -138,4 +141,34 @@ export interface Ticket {
   created_at?: string;
   updated_at?: string;
   messages?: TicketMessage[];
+}
+
+export interface AdminOverview {
+  orders: { total: number; by_status: Record<string, number> };
+  deliveries: { active: number; unassigned: number; delivered: number; cancelled: number };
+  payments: { paid_orders: number; paid_volume: string | number; pending_orders: number };
+  users: {
+    by_role: Record<Role, number>;
+    riders_online: number;
+    riders_active: number;
+    rider_capacity: number;
+  };
+  tickets: { by_status: Record<string, number>; open: number };
+  generated_at?: string;
+}
+
+export interface AdminUser {
+  id: string;
+  role: Role;
+  name?: string;
+  email?: string;
+  capacity?: number;
+  active?: number;
+  created_at?: string;
+  restaurant_name?: string;
+  restaurant_cuisine?: string;
+  restaurant_rating?: string | number;
+  deliveries?: number;
+  earnings?: string | number;
+  online?: boolean;
 }

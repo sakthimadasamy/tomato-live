@@ -1,4 +1,4 @@
-import type { ChatResult, MenuItem, Offer, Order, Restaurant, Ticket, User } from './types';
+import type { AdminOverview, AdminUser, ChatResult, MenuItem, Offer, Order, Restaurant, Ticket, User } from './types';
 
 const TOKEN_KEY = 'tomato_token';
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
@@ -81,6 +81,17 @@ export const api = {
     post<Ticket>(`/api/support/tickets/${encodeURIComponent(id)}/messages`, { body }),
   ticketStatus: (id: string, status: string) =>
     patch<Ticket>(`/api/support/tickets/${encodeURIComponent(id)}`, { status }),
+
+  /** ADMIN-only operations views (see /api/admin/** in Spring Security). */
+  adminOverview: () => get<AdminOverview>('/api/admin/overview'),
+  adminUsers: (role?: string, q?: string) => {
+    const p = new URLSearchParams();
+    if (role) p.set('role', role);
+    if (q) p.set('q', q);
+    const qs = p.toString();
+    return get<{ users: AdminUser[] }>(`/api/admin/users${qs ? `?${qs}` : ''}`);
+  },
+  adminDeliveries: () => get<Order[]>('/api/admin/deliveries'),
 };
 
 export type SseHandlers = Record<string, (data: any) => void>;

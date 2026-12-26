@@ -4,6 +4,8 @@ A real-time delivery platform: React dashboards for **customers**, **kitchens**,
 
 No Docker, local PostgreSQL, or local Redis is required. The backend connects to managed Neon PostgreSQL over JDBC (schema managed by Flyway) and to Upstash Redis over TLS. Docker files are kept in the repository only as an optional alternative.
 
+**Live deployment:** [https://tomato-live-ebwe.onrender.com](https://tomato-live-ebwe.onrender.com) (UI on `/`, Swagger UI on `/docs`)
+
 **Documentation:** [Architecture & diagrams](docs/architecture.md) · [API reference](docs/API.md) · [Neon + Upstash deployment runbook](docs/deployment.md) · [Demo & interview notes](docs/presentation.md) · [Screenshots](docs/screenshots)
 
 ## Prerequisites
@@ -99,7 +101,7 @@ java -jar target/tomato-live-0.1.0.jar
 | Customer | `maya@tomato.demo` | Browse menus, build a cart, pay, watch live ETA & route |
 | Restaurant | `kitchen@tomato.demo` | Accept paid tickets, mark ready, manage menu availability |
 | Rider | `rider@tomato.demo` | Go online, send a 5 s location heartbeat, receive 30 s offers, pick up & deliver |
-| Admin | `admin@tomato.demo` | Live operations board, tickets, test actors |
+| Admin | `admin@tomato.demo` | Live operations board: all orders & cancellations, active deliveries, people directory, rider availability & delivery stats, support tickets, test actors |
 
 Demo seeding only creates fixed-ID accounts and indexes demo restaurants in Redis GEO; demo riders stay offline until they ping a location, so eval actor dispatch tests are unaffected. Set `DEMO_SEED_ENABLED=false` to disable demo data and the local `/api/orders/{id}/pay` shortcut.
 
@@ -154,6 +156,10 @@ All endpoints are implemented with Spring JDBC (`JdbcTemplate`) + Flyway — no 
 - With `AI_API_KEY` set (and optionally `AI_BASE_URL`, `AI_MODEL` for any OpenAI-compatible `/chat/completions` endpoint), the assistant uses **tool calling** (`get_order_status`, `get_delay_reason`, `get_menu`) against the same authorization-checked live order data. Any LLM failure falls back to the deterministic local assistant.
 - `GET/POST /api/support/tickets`, `GET/POST /api/support/tickets/{id}/messages`, `PATCH /api/support/tickets/{id}` — human escalation and admin replies.
 
+### Admin / Operations dashboard
+- `frontend/src/pages/AdminPage.tsx` gives ADMIN users tabbed views for **Orders** (all orders, status filter, cancel `PLACED`/`ACCEPTED`), **Active deliveries** (live ETA, unassigned flag, delay reasons), **People** (customers, restaurants, riders with online/offline heartbeat, capacity load, deliveries and earnings, searchable by role/name), and **Support** (ticket thread, reply, resolve), plus KPIs and live SSE refresh.
+- Dedicated read-only API: `GET /api/admin/overview`, `GET /api/admin/users?role=&q=`, `GET /api/admin/deliveries` — guarded by `.requestMatchers("/api/admin/**").hasRole("ADMIN")` in `SecurityConfig` and an explicit `ADMIN` check in `AdminController`; no password hashes or credentials are selected. Springdoc documents them under the `Admin` tag automatically. See [docs/API.md](docs/API.md).
+
 ## Simulator
 
 ```bash
@@ -169,8 +175,8 @@ The simulator reads `BASE_URL`, `WEBHOOK_SECRET`, and `DEMO_PASSWORD` from the e
 ## Tests
 
 ```bash
-mvn test                      # backend unit tests (ETA, delay reasons, webhook HMAC, state machine, support, security)
-cd frontend && npm test       # frontend helper tests
+mvn test                      # backend unit tests (ETA, delay reasons, webhook HMAC, state machine, support, admin auth + service, security)
+cd frontend && npm test       # frontend API client, AdminPage component and helper tests
 cd frontend && npm run build  # TypeScript check + production bundle
 ```
 
@@ -204,6 +210,7 @@ Connect `sakthimadasamy/tomato-live` in Render (**New → Blueprint**), then fil
 
 ```
 src/main/java/com/tomato/
+  admin/       ADMIN-only operations overview, directory and active deliveries
   auth/        registration, login, JWT issuing
   catalog/     restaurants, menus, availability
   order/       orders, items, idempotency, state machine

@@ -1,6 +1,6 @@
 # API reference
 
-Base URL: `http://localhost:8080` (or `http://localhost:5173` through the Vite dev proxy).
+Base URL: `https://tomato-live-ebwe.onrender.com` (production), `http://localhost:8080` (local jar), or `http://localhost:5173` through the Vite dev proxy.
 JSON fields are `snake_case` (`spring.jackson.property-naming-strategy: SNAKE_CASE`). Errors use the Spring Boot shape `{ "status": 4xx, "error": "...", "message": "...", "path": "..." }`.
 Interactive OpenAPI/Swagger UI: **`/docs`**; machine-readable spec: **`/v3/api-docs`** (also saved as `docs/openapi.json`).
 
@@ -98,6 +98,18 @@ Local demo shortcut (disabled when `DEMO_SEED_ENABLED=false`): `POST /api/orders
 | `GET /api/support/tickets`, `POST /api/support/tickets` | role-scoped | List / create escalation tickets |
 | `GET /api/support/tickets/{id}`, `POST /api/support/tickets/{id}/messages` | owner / admin | Ticket detail / reply |
 | `PATCH /api/support/tickets/{id}` | ADMIN | `{ "status": "OPEN"\|"ANSWERED"\|"RESOLVED"\|"CLOSED" }` |
+
+## Admin / Operations endpoints
+
+The entire `/api/admin/**` namespace is guarded by `.requestMatchers("/api/admin/**").hasRole("ADMIN")` in `SecurityConfig` **and** an explicit `ADMIN` check in `AdminController`. Unauthenticated calls return `401`; any `CUSTOMER`, `RESTAURANT` or `RIDER` token returns `403`. These read-only endpoints are tagged `Admin` and documented automatically by Springdoc at `/v3/api-docs`. They never select `password_hash`, JWT secrets or database credentials.
+
+| Method & path | Response | Purpose |
+| --- | --- | --- |
+| `GET /api/admin/overview` | `{ orders: { total, by_status }, deliveries: { active, unassigned, delivered, cancelled }, payments: { paid_orders, paid_volume, pending_orders }, users: { by_role, riders_online, riders_active, rider_capacity }, tickets: { by_status, open }, generated_at }` | Aggregate KPIs for the Operations dashboard |
+| `GET /api/admin/users?role=&q=` | `{ users: [...] }` (max 200) | Directory of customers, restaurants, riders and admins; `role` validates against the four roles, `q` searches name/email/id/restaurant name; rider rows include `online` (60 s Redis heartbeat), `active`/`capacity`, delivered `deliveries` and `earnings` |
+| `GET /api/admin/deliveries` | `[ { id, status, payment_status, customer_id, customer_name, restaurant_id, restaurant_name, rider_id, rider_name, total, eta_minutes, remaining_km, delayed, delay_reason, delay_reason_label, rider_lat, rider_lng, delivery_address, created_at, updated_at }, ... ]` (max 100) | Active `READY`/`PICKED_UP` deliveries with live ETA and delay diagnosis |
+
+Admin also uses the shared endpoints without contract changes: `GET /api/orders` (all orders), `GET /api/orders/{id}`, `/items`, `/track`, `/tracking`, `/stream` (`Api.canView`), `POST /api/orders/{id}/status` (`CANCELLED` only), `GET/POST/PATCH /api/catalog/menu*`, `GET /api/support/tickets*`, and `GET /api/events/stream` (`orders_changed`).
 
 ## Server-sent events
 

@@ -7,8 +7,12 @@ public class FakeTrackingService extends TrackingService {
     private final Map<String, Object> snapshot;
 
     public FakeTrackingService(String orderId, String customerId) {
+        this(Map.of("id", orderId, "customer_id", customerId));
+    }
+
+    public FakeTrackingService(Map<String, Object> snapshot) {
         super(null, null, null, 12.9716, 77.5946);
-        this.snapshot = Map.of("id", orderId, "customer_id", customerId);
+        this.snapshot = snapshot;
     }
 
     @Override public Map<String, Object> snapshot(String orderId) {

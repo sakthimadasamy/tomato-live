@@ -276,6 +276,17 @@ tr:hover td { background: #FCF9F4; }
 /* ---------- admin ---------- */
 .admin-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 20px; align-items: start; }
 .admin-side { display: grid; gap: 16px; }
+.filter-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.inline-filter { display: inline-flex; align-items: center; gap: 7px; font-size: .82rem; font-weight: 600; color: var(--muted); }
+.inline-filter select, .search-field input { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: .85rem; color: var(--ink); }
+.search-field { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); flex: 1; min-width: 200px; }
+.search-field input { width: 100%; }
+.dot-label { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; }
+.dot-label .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.dot-label.online { color: var(--basil); }
+.dot-label.offline { color: var(--muted); }
+.block { display: block; }
+.link-btn.danger { color: var(--tomato-dark); }
 .card-title .muted { margin-left: auto; font-weight: 400; }
 .ticket-list { display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
 .ticket-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; background: var(--paper); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; text-align: left; }

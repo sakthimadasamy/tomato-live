@@ -10,7 +10,7 @@ Use three browser windows/tabs (or three browser profiles) at the deployed origi
 4. **Rider shift** — log in as Rider, click **Go online**. Show the 5-second heartbeat coordinates and receive the dispatch offer with a 30-second countdown; click **Accept delivery**. Note that the offer acceptance is one atomic transaction.
 5. **Live tracking** — switch back to the Customer live order panel. Show the status stepper, live ETA, delay reason, timeline, and SVG route map. Move the rider (or let the 5 s heartbeat run) and point out that the route line and ETA update over SSE without a page refresh. Open `/api/orders/{id}/track` to show the JSON snapshot.
 6. **Delivery & support** — Rider clicks **Pick up** then **Deliver**. Customer sees `Delivered` via SSE. Ask the AI support assistant "Why is my order late?" with `order_id` attached: it reads live order data (and, when `AI_API_KEY` is configured, invokes `get_order_status`, `get_delay_reason`, `get_menu` tools) and classifies the delay reason.
-7. **Ops & API docs** — show the Admin dashboard (tickets, status overrides) and `/docs` (Swagger UI) / `/v3/api-docs`.
+7. **Ops & API docs** — show the Admin dashboard (all orders, active deliveries, people/rider availability & delivery stats, support tickets) and `/docs` (Swagger UI) / `/v3/api-docs` (including the ADMIN-only `Admin` tag endpoints).
 
 Automated equivalents: `scripts/verify-live-ui.mjs` (real browser, 32 checks + screenshots) and `scripts/verify-signed-webhook-flow.mjs` (12 checks via signed webhook).
 
