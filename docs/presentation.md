@@ -2,7 +2,7 @@
 
 ## 5-minute live demonstration
 
-Use three browser windows/tabs (or three browser profiles) at the deployed origin:
+Use three browser windows/tabs (or three browser profiles) at the deployed origin (`https://tomato-live-ebwe.onrender.com`):
 
 1. **Customer dashboard** — log in with the demo Customer account (or a token from `POST /api/eval/actors`). Show the restaurant cards with distance and prep estimates, open a restaurant, add menu items to the cart, and click **Pay & place order**. Point out the `Idempotency-Key` header and the order response `{ id, status: "PLACED", total }`.
 2. **Payment settlement** — in a production-strict deployment, show the signed HMAC webhook (`POST /api/payments/webhook` with `X-Signature: t=<unix>,v1=<HMAC-SHA256 of "t." + raw body>`). In a demo deployment, the checkout's **Pay** button settles payment through the same service; check `payment_status: PAID` on the customer live panel.
@@ -12,7 +12,7 @@ Use three browser windows/tabs (or three browser profiles) at the deployed origi
 6. **Delivery & support** — Rider clicks **Pick up** then **Deliver**. Customer sees `Delivered` via SSE. Ask the AI support assistant "Why is my order late?" with `order_id` attached: it reads live order data (and, when `AI_API_KEY` is configured, invokes `get_order_status`, `get_delay_reason`, `get_menu` tools) and classifies the delay reason.
 7. **Ops & API docs** — show the Admin dashboard (all orders, active deliveries, people/rider availability & delivery stats, support tickets) and `/docs` (Swagger UI) / `/v3/api-docs` (including the ADMIN-only `Admin` tag endpoints).
 
-Automated equivalents: `scripts/verify-live-ui.mjs` (real browser, 32 checks + screenshots) and `scripts/verify-signed-webhook-flow.mjs` (12 checks via signed webhook).
+Automated equivalents: `scripts/verify-live-ui.mjs` (real browser, 32 checks + screenshots) and `scripts/verify-signed-webhook-flow.mjs` (28 checks for the full signed-webhook delivery flow, or 20 checks in `ISOLATED_WEBHOOK_ONLY=1` production-safe mode).
 
 ## Architecture talking points
 
@@ -25,7 +25,7 @@ Automated equivalents: `scripts/verify-live-ui.mjs` (real browser, 32 checks + s
 - **Heartbeat / offline TTL**: rider `POST /location` every 5 s updates `geo:riders` and refreshes `seen:<id>` with a 60 s TTL; expired riders are offline and ineligible for dispatch.
 - **Real-time**: in-process `EventHub` SSE channels (`order:{id}`, `rider:{id}`, role feeds) with `?token=<jwt>` authentication for `EventSource` and 15 s comment heartbeats; ETA recomputation publishes snapshots every 10 s while orders are active.
 - **ETA & delay reasons**: haversine distance from rider → restaurant → customer, average speed, prep time, and a deterministic `DelayReason` classifier (`KITCHEN_PREP`, `AWAITING_RIDER`, `RIDER_DELAYED`, `TRAFFIC`, `WEATHER`, `HIGH_DEMAND`, `ADDRESS_ISSUE`, `PAYMENT_PENDING`, `NONE`).
-- **Security**: HS256 JWT with 4 roles, ownership checks shared across detail/tracking/SSE/support (`Api.canView`), proxy-spoof-safe Redis rate limiter, strict CORS allowlist, input validation and coordinate bounds.
+- **Security**: HS256 JWT with 4 roles, `/api/admin/**` guarded by `.hasRole("ADMIN")` plus an explicit `ADMIN` check in `AdminController`, ownership checks shared across detail/tracking/SSE/support (`Api.canView`), proxy-spoof-safe Redis rate limiter, strict CORS allowlist, input validation and coordinate bounds.
 
 ## Interview Q&A
 
@@ -58,15 +58,28 @@ A: Free PaaS tiers sleep when idle (first request wakes the JVM); SSE state is c
 
 ## Verification evidence
 
+### Local verification
+
 Executed locally against PostgreSQL 16 + Redis 8 with the same Neon/Upstash-compatible configuration surface:
 
 | Check | Result |
 | --- | --- |
-| `mvn test` | 23/23 passed |
-| `frontend npm test`, `npm run build` | 3/3 passed; `tsc --noEmit` + Vite build passed |
+| `mvn test` | 31/31 passed |
+| `frontend npm test` | 12/12 passed (3 test files) |
+| `frontend npm run build` | `tsc --noEmit` + Vite production build passed |
+| `scripts/verify-security.mjs` (auth, roles, ownership, HMAC, CORS, rate limit) | 15/15 passed |
+| `scripts/verify-concurrency.mjs` (no double assignment, capacity limits) | 9/9 passed |
 | `scripts/verify-live-ui.mjs` (real Edge browser, 3 roles, SSE, live map) | 32/32 passed; 10 screenshots in `docs/screenshots` |
-| `scripts/verify-signed-webhook-flow.mjs` | 12/12 passed |
-| `scripts/verify-concurrency.mjs` | 9/9 passed |
-| `scripts/verify-security.mjs` | 15/15 passed |
+| `scripts/verify-signed-webhook-flow.mjs` with `ISOLATED_WEBHOOK_ONLY=1` | 20/20 passed (full flow: 28/28) |
 
-Cloud deployment and cloud-specific verification are performed separately after configuring Neon, Upstash and Render credentials in their dashboards.
+### Production verification
+
+Executed against the deployed service at `https://tomato-live-ebwe.onrender.com` (Neon PostgreSQL + Upstash Redis):
+
+| Check | Result |
+| --- | --- |
+| `GET /api/health`, `GET /`, `GET /docs`, `GET /v3/api-docs` | `db=UP`, `redis=UP`, `status=UP`; UI `200`, Swagger UI `200`, 32 paths including 3 `Admin`-tagged endpoints |
+| Anonymous `GET /api/admin/overview` | `401` |
+| `scripts/verify-signed-webhook-flow.mjs` with `ISOLATED_WEBHOOK_ONLY=1` | 20/20 passed — valid signature `200 processed`, invalid/missing signature, tampered body and expired/future timestamp `401`, exact replay `200 duplicate`, consistent `PAID` state across customer/restaurant/admin views |
+
+Production webhook verification used only a disposable eval actor pair and one disposable order; no existing customer orders were modified and no production data was deleted. Full delivery-chain and rate-limit stress checks were run locally to avoid extra production test data and rate-limit bucket consumption (see [docs/deployment.md](deployment.md)).

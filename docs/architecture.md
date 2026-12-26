@@ -2,6 +2,8 @@
 
 Tomato Live is a Spring Boot 3 + React/Vite application backed by **Neon PostgreSQL** and **Upstash Redis**, with no Docker or local database service required. Persistence uses Spring JDBC (`JdbcTemplate`) and Flyway migrations; there is no JPA/Hibernate layer.
 
+Production origin: `https://tomato-live-ebwe.onrender.com` (React UI on `/`, Swagger UI on `/docs`, OpenAPI JSON on `/v3/api-docs`).
+
 ## System overview
 
 ```mermaid
@@ -14,7 +16,7 @@ flowchart LR
   end
 
   subgraph App["Spring Boot 3 (single JVM, port 8080)"]
-    API["REST controllers<br/>auth · catalog · orders · payments · dispatch · riders · support"]
+    API["REST controllers<br/>auth · admin · catalog · orders · payments · dispatch · riders · support"]
     SSE["EventHub<br/>SSE channels: order:* · rider:* · role:*"]
     DISP["DispatchService<br/>Redis Streams consumer + 1s DB sweep"]
     TRACK["TrackingService<br/>ETA · delay reasons · snapshots"]
@@ -103,6 +105,18 @@ stateDiagram-v2
 - **Dispatch**: `afterCommit` `XADD` wakes the local consumer immediately (cross-instance poll throttled to `DISPATCH_STREAM_POLL_MS`, default 5 s). A 1 s database sweep expires stale offers and retries unassigned `READY` orders — an outbox-equivalent recovery path if Redis is unavailable or a stream event is lost.
 - **Atomic offer acceptance**: single PostgreSQL transaction with conditional updates on `rider_offers`, `orders` (`status='READY' AND rider_id IS NULL`), and `users` (`active < capacity`), plus `FOR UPDATE SKIP LOCKED` in the sweep; concurrent double-accept yields one `200` and one `409`.
 - **Heartbeat / offline TTL**: `POST /api/riders/{id}/location` sets `seen:<id>` with a 60 s TTL and updates `geo:riders`; expiry makes the rider offline and ineligible for dispatch.
+
+## Admin / Operations
+
+The `com.tomato.admin` package provides read-only operational aggregation without changing any shared endpoint contract:
+
+- `AdminService` computes aggregate KPIs, a searchable user directory, and live active-delivery details from PostgreSQL (`orders`, `users`, `restaurants`, `support_tickets`) plus the Redis `seen:<riderId>` 60 s heartbeat for rider online status. It never selects `password_hash`, JWT secrets, or database credentials.
+- `AdminController` exposes three Springdoc-documented endpoints under the `Admin` tag (`@Tag`, `@Operation`):
+  - `GET /api/admin/overview` — order/delivery/payment/user/ticket counts, rider online & active counts, and rider capacity.
+  - `GET /api/admin/users?role=&q=` — directory of customers, restaurants, riders and admins; rider rows include `online`, `active`/`capacity`, delivered `deliveries` and `earnings`.
+  - `GET /api/admin/deliveries` — active `READY`/`PICKED_UP` deliveries with live ETA, route position and delay diagnosis.
+- **Authorization:** the entire `/api/admin/**` namespace requires `ROLE_ADMIN` via `.requestMatchers("/api/admin/**").hasRole("ADMIN")` in `SecurityConfig`, with a defense-in-depth `requireAdmin(jwt)` check in `AdminController`. Unauthenticated requests return `401`; `CUSTOMER`, `RESTAURANT` and `RIDER` tokens return `403`.
+- The React `AdminPage.tsx` dashboard combines these endpoints with the existing shared endpoints (all orders, `CANCELLED` transitions, menu management, ticket threads/status updates, SSE refresh) into tabbed Orders / Active deliveries / People / Support views.
 
 ## Real-time channels
 

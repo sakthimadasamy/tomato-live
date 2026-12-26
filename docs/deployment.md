@@ -2,7 +2,7 @@
 
 This runbook documents running Tomato Live against managed **Neon PostgreSQL** and **Upstash Redis** with no local Docker, PostgreSQL, or Redis installation. Render builds the production Docker image remotely from `Dockerfile`; all values come from dashboard-managed environment variables (or an optional git-ignored `.env` for local runs). No credentials are committed.
 
-> Note: the configuration below is prepared for cloud use. Cloud connectivity has **not** been exercised from this workspace; all passing verification runs used local PostgreSQL 16 and local Redis 8 with the same code and configuration surface.
+> Cloud connectivity and isolated signed-webhook verification have been exercised against the deployed service at `https://tomato-live-ebwe.onrender.com` (Neon PostgreSQL + Upstash Redis). Broader test suites are run locally against PostgreSQL 16 and Redis 8 with the same code and configuration surface to avoid extra production test data and rate-limit usage.
 
 ## 1. Neon PostgreSQL
 
@@ -118,12 +118,21 @@ curl https://<host>/v3/api-docs       # OpenAPI JSON
 curl https://<host>/                  # React dashboard
 ```
 
-With `EVAL_ACTORS_ENABLED=true`, repeatable live checks against the deployed origin:
+With `EVAL_ACTORS_ENABLED=true`, the recommended production webhook check uses `ISOLATED_WEBHOOK_ONLY=1`:
 
 ```bash
-BASE_URL=https://<host> node scripts/verify-signed-webhook-flow.mjs   # needs WEBHOOK_SECRET
-BASE_URL=https://<host> node scripts/verify-concurrency.mjs
-BASE_URL=https://<host> node scripts/verify-security.mjs
+# Production-safe: creates only a disposable customer/restaurant actor pair and one
+# disposable order, validates signature/timestamp/replay/DB payment consistency, then exits.
+BASE_URL=https://tomato-live-ebwe.onrender.com WEBHOOK_SECRET=<deployed WEBHOOK_SECRET> \
+  ISOLATED_WEBHOOK_ONLY=1 node scripts/verify-signed-webhook-flow.mjs
+```
+
+`ISOLATED_WEBHOOK_ONLY=1` never modifies existing customer orders and does not delete production data. Running the full `verify-signed-webhook-flow.mjs` (without that flag) drives the entire kitchen/rider delivery chain, and `verify-concurrency.mjs` / `verify-security.mjs` create eval actors and orders and intentionally consume the per-IP rate-limit bucket on login/register/webhook/support/eval paths. Run those full-flow and stress scripts against a local instance (`BASE_URL=http://localhost:8080`) to avoid creating additional production test data or affecting production rate limits:
+
+```bash
+BASE_URL=http://localhost:8080 WEBHOOK_SECRET=<WEBHOOK_SECRET> node scripts/verify-signed-webhook-flow.mjs
+BASE_URL=http://localhost:8080 node scripts/verify-concurrency.mjs
+BASE_URL=http://localhost:8080 node scripts/verify-security.mjs
 ```
 
 If `/api/health` reports `db=DOWN`, check Neon JDBC URL/credentials, `sslmode=require`, and network egress. If `redis=DOWN`, confirm the Upstash database is TCP-enabled, `REDIS_SSL=true`, and `REDIS_PASSWORD` is set.
