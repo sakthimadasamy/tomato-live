@@ -33,22 +33,35 @@ export default function TomatoBuddy() {
   const box = useRef<HTMLDivElement>(null);
   const [text, setText] = useState(greeting);
   const [hushed, setHushed] = useState(false);
+  const [mood, setMood] = useState<"happy" | "sad">("happy");
 
   // Say something new after 9 seconds of the same line
   useEffect(() => {
+    if (mood === "sad") return;
     const t = setTimeout(() => setText((old) => {
       const i = IDLE.indexOf(old);
       return IDLE[(i + 1) % IDLE.length];
     }), 9000);
     return () => clearTimeout(t);
-  }, [text]);
+  }, [text, mood]);
 
   // Any element with data-food="pizza" makes the tomato talk about it
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      const el = (e.target as Element).closest<HTMLElement>("[data-food]");
+      const target = e.target as Element;
+      const cancel = target.closest<HTMLElement>("[data-buddy='cancel-order']");
+      if (cancel) {
+        setMood("sad");
+        setText("Oh no... what happened? Why did you cancel?");
+        window.setTimeout(() => setMood("happy"), 10000);
+        return;
+      }
+      const el = target.closest<HTMLElement>("[data-food]");
       const line = el && FOODS[el.dataset.food ?? ""];
-      if (line) setText(line);
+      if (line) {
+        setMood("happy");
+        setText(line);
+      }
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
@@ -88,17 +101,17 @@ export default function TomatoBuddy() {
       <style>{CSS}</style>
 
       {/* pointerEvents none: the tomato never blocks your buttons */}
-      <div ref={box} style={{ position: "fixed", left: 0, top: 0, width: 80, zIndex: 50, pointerEvents: "none" }}>
+      <div ref={box} style={{ position: "fixed", left: 0, top: 0, width: 64, zIndex: 50, pointerEvents: "none" }}>
         {!hushed && (
           <div style={{
-            position: "absolute", bottom: "100%", right: 0, width: 170, padding: "8px 12px",
-            background: "#fff", color: "#2b1512", borderRadius: 16, fontSize: 13, lineHeight: 1.5,
+            position: "absolute", bottom: "100%", right: 0, width: 150, padding: "7px 10px",
+            background: "#fff", color: "#2b1512", borderRadius: 14, fontSize: 12, lineHeight: 1.45,
             boxShadow: "0 4px 16px rgba(0,0,0,.15)",
           }}>
             {text}
           </div>
         )}
-        <svg viewBox="0 0 120 125" width={80} aria-hidden="true">
+        <svg viewBox="0 0 120 125" width={64} aria-hidden="true">
           <g className="tb-body">
             <path d="M17 74Q4 80 8 90" fill="none" stroke="#c9382c" strokeWidth={9} strokeLinecap="round" />
             <path className="tb-wave" d="M101 74Q116 68 113 56" fill="none" stroke="#c9382c" strokeWidth={9} strokeLinecap="round" />
@@ -115,14 +128,18 @@ export default function TomatoBuddy() {
             </g>
             <ellipse cx={28} cy={82} rx={8} ry={5} fill="#ff9fb0" />
             <ellipse cx={92} cy={82} rx={8} ry={5} fill="#ff9fb0" />
-            <path d="M51 82Q60 91 69 82" fill="none" stroke="#2b1512" strokeWidth={3} strokeLinecap="round" />
+            {mood === "sad" ? (
+              <path d="M51 88Q60 79 69 88" fill="none" stroke="#2b1512" strokeWidth={3} strokeLinecap="round" />
+            ) : (
+              <path d="M51 82Q60 91 69 82" fill="none" stroke="#2b1512" strokeWidth={3} strokeLinecap="round" />
+            )}
           </g>
         </svg>
       </div>
 
       <button
         onClick={() => setHushed(!hushed)}
-        style={{ position: "fixed", left: 16, bottom: 16, zIndex: 51, padding: "8px 14px", borderRadius: 999, border: "1px solid #ddd", background: "#fff", color: "#2b1512", cursor: "pointer" }}
+        style={{ position: "fixed", left: 16, bottom: 16, zIndex: 51, padding: "7px 12px", borderRadius: 999, border: "1px solid #ddd", background: "#fff", color: "#2b1512", cursor: "pointer", fontSize: 13 }}
       >
         {hushed ? "Let tomato talk" : "Hush tomato"}
       </button>

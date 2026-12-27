@@ -143,7 +143,7 @@ export function CustomerPage() {
                 ))}
               </div>
               {['PLACED', 'ACCEPTED'].includes(active.status) && (
-                <button className="btn btn-quiet btn-block" disabled={busy} onClick={() => cancelOrder(active.id)}>
+                <button className="btn btn-quiet btn-block" disabled={busy} data-buddy="cancel-order" onClick={() => cancelOrder(active.id)}>
                   <Ban size={15} /> Cancel order
                 </button>
               )}
