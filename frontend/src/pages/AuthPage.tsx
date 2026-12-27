@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Check, Flame, ShieldCheck, Store, Bike, ShoppingBag } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { Logo } from '../components/Logo';
+import TomatoBuddy from '../components/TomatoBuddy';
 import type { Role } from '../lib/types';
 
 const DEMOS = [
@@ -50,6 +51,7 @@ export function AuthPage() {
 
   return (
     <div className="auth-page">
+      <TomatoBuddy />
       <section className="auth-hero">
         <Logo />
         <div className="hero-copy">

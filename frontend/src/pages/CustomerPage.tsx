@@ -5,7 +5,17 @@ import { etaText, money, shortTime, statusLabel, statusTone } from '../lib/forma
 import { Layout } from '../components/Layout';
 import { RouteMap } from '../components/RouteMap';
 import { StatusStepper } from '../components/StatusStepper';
+import TomatoBuddy from '../components/TomatoBuddy';
 import type { MenuItem, Order, Restaurant } from '../lib/types';
+
+function foodTag(...parts: Array<string | undefined | null>) {
+  const hay = parts.join(' ').toLowerCase();
+  if (hay.includes('biryani')) return 'biryani';
+  if (hay.includes('pizza')) return 'pizza';
+  if (hay.includes('dosa')) return 'dosa';
+  if (hay.includes('salad') || hay.includes('bowl')) return 'salad';
+  return undefined;
+}
 
 export function CustomerPage() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
@@ -101,6 +111,7 @@ export function CustomerPage() {
 
   return (
     <Layout title="Good food, live." subtitle="Browse kitchens nearby and follow every delivery in real time.">
+      <TomatoBuddy />
       {error && <div className="alert alert-error">{error}</div>}
 
       {active && (
@@ -165,8 +176,10 @@ export function CustomerPage() {
         </div>
 
         <div className="restaurant-grid">
-          {filtered.map((r) => (
-            <article key={r.id} className="restaurant-card" onClick={() => { setSelected(r); setCheckout(false); }}>
+          {filtered.map((r) => {
+            const tag = foodTag(r.name, r.cuisine, r.description, ...(r.menu || []).map((m) => m.name));
+            return (
+            <article key={r.id} className="restaurant-card" data-food={tag} onClick={() => { setSelected(r); setCheckout(false); }}>
               <div className="food-art" style={{ background: r.accent || '#D93B2B' }}>
                 <span className="food-art-mark">{r.name[0]}</span>
                 {r.estimated_minutes != null && <span className="art-badge"><Clock size={12} /> {r.estimated_minutes} min</span>}
@@ -184,7 +197,8 @@ export function CustomerPage() {
                 </div>
               </div>
             </article>
-          ))}
+          );
+          })}
         </div>
         {filtered.length === 0 && <div className="empty-state">No kitchens match “{query}”.</div>}
       </section>
@@ -228,7 +242,7 @@ export function CustomerPage() {
             {!checkout ? (
               <div className="menu-list">
                 {menu.map((item: MenuItem) => (
-                  <div key={item.id} className={`menu-row ${item.available === false ? 'sold-out' : ''}`}>
+                  <div key={item.id} className={`menu-row ${item.available === false ? 'sold-out' : ''}`} data-food={foodTag(item.name, item.description, item.category, selected.name)}>
                     <div className="menu-icon" style={{ background: item.accent || selected.accent }}>{item.name[0]}</div>
                     <div className="menu-info">
                       <div className="menu-name">{item.name} {item.badge && <span className="badge">{item.badge}</span>}</div>
