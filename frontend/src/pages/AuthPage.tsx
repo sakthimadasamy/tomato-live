@@ -6,7 +6,9 @@ import type { Role } from '../lib/types';
 
 const DEMOS = [
   { role: 'CUSTOMER', label: 'Customer', name: 'Maya Chen', email: 'maya@tomato.demo', icon: ShoppingBag },
-  { role: 'RESTAURANT', label: 'Restaurant', name: 'Red Tomato Kitchen', email: 'kitchen@tomato.demo', icon: Store },
+  { role: 'RESTAURANT', label: 'Red Tomato Kitchen', name: 'Restaurant demo', email: 'kitchen@tomato.demo', icon: Store },
+  { role: 'RESTAURANT', label: 'Biryani & Co.', name: 'Restaurant demo', email: 'biryani@tomato.demo', icon: Store },
+  { role: 'RESTAURANT', label: 'Green Bowl', name: 'Restaurant demo', email: 'green@tomato.demo', icon: Store },
   { role: 'RIDER', label: 'Rider', name: 'Arjun Kumar', email: 'rider@tomato.demo', icon: Bike },
   { role: 'ADMIN', label: 'Operations', name: 'Ops Lead', email: 'admin@tomato.demo', icon: ShieldCheck },
 ];
@@ -110,11 +112,21 @@ export function AuthPage() {
 
           <div className="demo-box">
             <div className="demo-title">Try a demo account <span>password: demo1234</span></div>
+            <p className="muted small" style={{ margin: '0 0 10px' }}>
+              Restaurant demos are scoped to their own orders and menu.
+            </p>
             <div className="demo-grid">
               {DEMOS.map((d) => {
                 const Icon = d.icon;
                 return (
-                  <button key={d.email} disabled={busy} onClick={() => quickLogin(d.email)} className="demo-btn">
+                  <button
+                    key={d.email}
+                    disabled={busy}
+                    onClick={() => quickLogin(d.email)}
+                    className="demo-btn"
+                    data-role={d.role}
+                    data-email={d.email}
+                  >
                     <Icon size={16} />
                     <span><strong>{d.label}</strong><small>{d.name}</small></span>
                   </button>

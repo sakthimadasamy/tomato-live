@@ -94,7 +94,7 @@ public class DemoSeeder implements ApplicationRunner {
             try { redis.opsForGeo().add("geo:restaurants", new Point(rLng, rLat), r.id()); }
             catch (Exception e) { log.warn("Could not index demo restaurant {} in Redis: {}", r.id(), e.getMessage()); }
         }
-        log.info("Demo seed ready: maya@tomato.demo, kitchen@tomato.demo, rider@tomato.demo, admin@tomato.demo (demo accounts enabled)");
+        log.info("Demo seed ready: customer maya@tomato.demo; restaurants kitchen@tomato.demo, biryani@tomato.demo, green@tomato.demo; riders rider@tomato.demo, priya@tomato.demo; admin admin@tomato.demo (demo accounts enabled)");
     }
 
     private void user(String id, String role, String name, String email, String hash, int capacity) {

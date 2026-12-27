@@ -96,12 +96,16 @@ java -jar target/tomato-live-0.1.0.jar
 
 ### Demo accounts (password `demo1234`)
 
-| Role | Email | What you can do |
-| --- | --- | --- |
-| Customer | `maya@tomato.demo` | Browse menus, build a cart, pay, watch live ETA & route |
-| Restaurant | `kitchen@tomato.demo` | Accept paid tickets, mark ready, manage menu availability |
-| Rider | `rider@tomato.demo` | Go online, send a 5 s location heartbeat, receive 30 s offers, pick up & deliver |
-| Admin | `admin@tomato.demo` | Live operations board: all orders & cancellations, active deliveries, people directory, rider availability & delivery stats, support tickets, test actors |
+| Role | Name | Email | What you can do |
+| --- | --- | --- | --- |
+| Customer | Maya Chen | `maya@tomato.demo` | Browse menus, build a cart, pay, watch live ETA & route |
+| Restaurant | Red Tomato Kitchen | `kitchen@tomato.demo` | Manage only this restaurant's own orders and menu (accept paid tickets, mark ready, toggle availability) |
+| Restaurant | Biryani & Co. | `biryani@tomato.demo` | Manage only this restaurant's own orders and menu |
+| Restaurant | Green Bowl | `green@tomato.demo` | Manage only this restaurant's own orders and menu |
+| Rider | Arjun Kumar | `rider@tomato.demo` | Go online, send a 5 s location heartbeat, receive 30 s offers, pick up & deliver |
+| Admin | Ops Lead | `admin@tomato.demo` | Live operations board: all orders & cancellations, active deliveries, people directory, rider availability & delivery stats, support tickets, test actors |
+
+Restaurant demo accounts are independent: each signs in as its own restaurant user and can see/accept/update only orders belonging to that restaurant. Backend ownership checks enforce this (cross-restaurant access is forbidden).
 
 Demo seeding only creates fixed-ID accounts and indexes demo restaurants in Redis GEO; demo riders stay offline until they ping a location, so eval actor dispatch tests are unaffected. Set `DEMO_SEED_ENABLED=false` to disable demo data and the local `/api/orders/{id}/pay` shortcut.
 
