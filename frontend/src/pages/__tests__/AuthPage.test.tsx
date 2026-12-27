@@ -29,4 +29,12 @@ describe('AuthPage demo accounts', () => {
     expect(emails).toContain('admin@tomato.demo');
     expect(emails.filter((e) => e === 'biryani@tomato.demo' || e === 'green@tomato.demo' || e === 'kitchen@tomato.demo')).toHaveLength(3);
   });
+
+  it('shows the scooter intro animation on the landing hero', () => {
+    const { container } = render(<AuthPage />);
+
+    expect(screen.getByRole('img', { name: /Food that arrives on your terms/i })).toBeTruthy();
+    expect(container.querySelector('svg text')?.textContent).toBe('Food that arrives');
+    expect(screen.getByText('Straight from the kitchen.')).toBeTruthy();
+  });
 });

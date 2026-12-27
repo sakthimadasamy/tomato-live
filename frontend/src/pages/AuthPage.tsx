@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Check, Flame, ShieldCheck, Store, Bike, ShoppingBag } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { Logo } from '../components/Logo';
+import ScooterIntro from '../components/ScooterIntro';
 import TomatoBuddy from '../components/TomatoBuddy';
 import type { Role } from '../lib/types';
 
@@ -56,7 +57,7 @@ export function AuthPage() {
         <Logo />
         <div className="hero-copy">
           <span className="eyebrow eyebrow-light">Live dispatch • Real-time tracking</span>
-          <h2>Food that arrives<br /><em>on your terms.</em></h2>
+          <div className="hero-intro" style={{ margin: '14px 0 20px' }}><ScooterIntro /></div>
           <p>Order from neighborhood kitchens, watch your rider move on the map, and get answers from a live assistant — all in one place.</p>
           <ul className="hero-points">
             <li><Check size={15} /> Live ETA &amp; courier tracking</li>

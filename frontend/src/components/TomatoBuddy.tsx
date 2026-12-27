@@ -139,7 +139,7 @@ export default function TomatoBuddy() {
 
       <button
         onClick={() => setHushed(!hushed)}
-        style={{ position: "fixed", left: 16, bottom: 16, zIndex: 51, padding: "7px 12px", borderRadius: 999, border: "1px solid #ddd", background: "#fff", color: "#2b1512", cursor: "pointer", fontSize: 13 }}
+        style={{ position: "fixed", right: 24, bottom: 84, zIndex: 39, padding: "7px 12px", borderRadius: 999, border: "1px solid #ddd", background: "#fff", color: "#2b1512", cursor: "pointer", fontSize: 13 }}
       >
         {hushed ? "Let tomato talk" : "Hush tomato"}
       </button>
